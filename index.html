@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>إدارة العملاء</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f7f7f8; padding:18px; text-align:right; }
+    h2 { color:#222; margin-bottom:10px; }
+    input, button { padding:10px; margin:6px 0; width:100%; border-radius:8px; border:1px solid #ccc; font-size:16px; box-sizing:border-box; }
+    .row { display:flex; gap:8px; }
+    .row > * { flex:1; }
+    button.primary { background:#0b8457; color:#fff; border:none; }
+    button.primary:hover{ opacity:.95; }
+    .cancel { background:#999; color:#fff; border:none; display:none; }
+    .client { background:#fff; padding:10px; margin-bottom:10px; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.06); }
+    .edit-btn { background:#1976d2; color:#fff; border:none; padding:6px 8px; border-radius:6px; cursor:pointer; margin-top:8px; }
+    .del-btn { background:#d32f2f; color:#fff; border:none; padding:6px 8px; border-radius:6px; cursor:pointer; margin-top:8px; margin-right:6px; }
+    .controls { display:flex; gap:8px; margin-top:6px; }
+    #result .client { box-shadow:none; border:1px dashed #ddd; }
+  </style>
+</head>
+<body>
+  <h2>📒 إدارة العملاء</h2>
+
+  <input id="name" placeholder="اسم العميل">
+  <div class="row">
+    <input id="book" placeholder="رقم الدفتر">
+    <input id="page" placeholder="رقم الصفحة">
+  </div>
+
+  <div class="controls">
+    <button id="saveBtn" class="primary" onclick="saveClient()">➕ إضافة عميل</button>
+    <button id="cancelBtn" class="cancel" onclick="cancelEdit()">✖ إلغاء</button>
+  </div>
+
+  <hr>
+
+  <input id="search" placeholder="ابحث بالاسم..." oninput="searchClient()">
+  <div id="result" class="result"></div>
+
+  <h3>كل العملاء:</h3>
+  <div id="list" class="list"></div>
+
+<script>
+  // بيانات محفوظة
+  let clients = JSON.parse(localStorage.getItem("clients")) || [];
+  let editingIndex = -1; // -1 يعني إضافة جديدة
+
+  function saveData() {
+    localStorage.setItem("clients", JSON.stringify(clients));
+  }
+
+  function escapeHtml(text) {
+    if(!text) return "";
+    return text.replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; });
+  }
+
+  function renderList() {
+    const listDiv = document.getElementById("list");
+    listDiv.innerHTML = "";
+    if(clients.length === 0) {
+      listDiv.innerHTML = "<div class='client'>لا توجد سجلات بعد.</div>";
+      return;
+    }
+    clients.forEach((c, i) => {
+      listDiv.innerHTML += `
+        <div class="client">
+          <b>👤 ${escapeHtml(c.name)}</b><br>
+          📕 الدفتر: ${escapeHtml(c.book)} - 📄 الصفحة: ${escapeHtml(c.page)}
+          <div style="margin-top:8px;">
+            <button class="edit-btn" onclick="editClient(${i})">✏ تعديل</button>
+            <button class="del-btn" onclick="deleteClient(${i})">🗑 حذف</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  function resetForm() {
+    document.getElementById("name").value = "";
+    document.getElementById("book").value = "";
+    document.getElementById("page").value = "";
+    editingIndex = -1;
+    document.getElementById("saveBtn").textContent = "➕ إضافة عميل";
+    document.getElementById("cancelBtn").style.display = "none";
+  }
+
+  function saveClient() {
+    const name = document.getElementById("name").value.trim();
+    const book = document.getElementById("book").value.trim();
+    const page = document.getElementById("page").value.trim();
+
+    if (!name || !book || !page) {
+      alert("من فضلك ادخل كل البيانات (الاسم - الدفتر - الصفحة).");
+      return;
+    }
+
+    if (editingIndex >= 0) {
+      // حفظ التعديل حسب الفهرس
+      clients[editingIndex] = { name, book, page };
+    } else {
+      // إضافة جديد — نتجنب تكرار الأسماء (بمقارنة غير حساسة للحالة)
+      const existing = clients.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
+      if (existing >= 0) {
+        if (confirm("الاسم موجود بالفعل. تريد تحديث بياناته بدلاً من إضافة سجل جديد؟")) {
+          clients[existing] = { name, book, page };
+        } else {
+          return;
+        }
+      } else {
+        clients.push({ name, book, page });
+      }
+    }
+
+    saveData();
+    renderList();
+    resetForm();
+    document.getElementById("search").value = "";
+    document.getElementById("result").innerHTML = "";
+  }
+
+  function editClient(i) {
+    const c = clients[i];
+    document.getElementById("name").value = c.name;
+    document.getElementById("book").value = c.book;
+    document.getElementById("page").value = c.page;
+    editingIndex = i;
+    document.getElementById("saveBtn").textContent = "💾 حفظ التعديل";
+    document.getElementById("cancelBtn").style.display = "inline-block";
+    // تمرير الشاشة للأعلى عشان يرى الفورم (خاصة على الموبايل)
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelEdit() {
+    resetForm();
+  }
+
+  function deleteClient(i) {
+    if (!confirm("متأكد إنك عايز تمسح العميل نهائياً؟")) return;
+    clients.splice(i,1);
+    saveData();
+    renderList();
+    resetForm();
+  }
+
+  function searchClient() {
+    const q = document.getElementById("search").value.trim().toLowerCase();
+    const resultDiv = document.getElementById("result");
+    if (!q) { resultDiv.innerHTML = ""; return; }
+
+    const matches = clients.filter(c => c.name.toLowerCase().includes(q));
+    if (matches.length === 0) {
+      resultDiv.innerHTML = "<div class='client'>❌ العميل غير موجود</div>";
+      return;
+    }
+
+    resultDiv.innerHTML = matches.map(c => `
+      <div class="client">
+        <b>👤 ${escapeHtml(c.name)}</b><br>
+        📕 الدفتر: ${escapeHtml(c.book)} - 📄 الصفحة: ${escapeHtml(c.page)}
+      </div>
+    `).join("");
+  }
+
+  // تحميل البداية
+  renderList();
+</script>
+</body>
+</html>
