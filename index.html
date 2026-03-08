@@ -166,5 +166,47 @@
   // تحميل البداية
   renderList();
 </script>
+  <script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, push } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAdKDEj-gLNG6_9rjb1tgZ6DCXlcdkYvnI",
+  authDomain: "shop-b830d.firebaseapp.com",
+  databaseURL: "https://shop-b830d-default-rtdb.firebaseio.com",
+  projectId: "shop-b830d",
+  storageBucket: "shop-b830d.firebasestorage.app",
+  messagingSenderId: "772231576386",
+  appId: "1:772231576386:web:297b1f6a857cdf72e926db",
+  measurementId: "G-FHJ9YKFRX3"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+function addClient(name, dafter, page) {
+  push(ref(db, "clients"), {
+    name: name,
+    dafter: dafter,
+    page: page
+  });
+}
+
+// زر الإضافة لو موجود في الموقع
+const btn = document.getElementById("addClientBtn");
+
+if(btn){
+  btn.addEventListener("click", () => {
+    const name = prompt("اكتب الاسم");
+    const dafter = prompt("اكتب الدفتر");
+    const page = prompt("اكتب الصفحة");
+
+    addClient(name, dafter, page);
+  });
+}
+
+</script>
 </body>
 </html>
+
